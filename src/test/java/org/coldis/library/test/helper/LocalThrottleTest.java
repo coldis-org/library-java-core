@@ -9,6 +9,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.coldis.library.cache.LocalThrottle;
 import org.coldis.library.cache.LocalThrottleEntry;
 import org.coldis.library.cache.LocalThrottleReservation;
+import org.coldis.library.cache.Throttle;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -380,6 +381,28 @@ public class LocalThrottleTest {
 		final ClearCountingThrottle everyRunThrottle = new ClearCountingThrottle(0L, clock);
 		everyRunThrottle.tryAcquire("key", LocalThrottleTest.WAIT_PERIOD, null);
 		Assertions.assertEquals(1, this.waitForClears(everyRunThrottle, 1));
+	}
+
+
+	/**
+	 * Tests the {@link Throttle} view: once per interval, and a released key may
+	 * run again (a second release does nothing).
+	 */
+	@Test
+	@DisplayName("The Throttle view acquires once per interval and releases its own run")
+	public void testThrottleView() {
+		final Throttle throttle = this.createThrottle(new AtomicReference<>(LocalDateTime.of(2026, 1, 1, 10, 0)));
+		final Throttle.Reservation reservation = throttle.tryAcquire("key", LocalThrottleTest.WAIT_PERIOD);
+		Assertions.assertNotNull(reservation);
+		Assertions.assertNull(throttle.tryAcquire("key", LocalThrottleTest.WAIT_PERIOD));
+		Assertions.assertNotNull(throttle.tryAcquire("other", LocalThrottleTest.WAIT_PERIOD));
+
+		reservation.release();
+		final Throttle.Reservation again = throttle.tryAcquire("key", LocalThrottleTest.WAIT_PERIOD);
+		Assertions.assertNotNull(again);
+		// The first reservation was already released: releasing it again keeps the new run.
+		reservation.release();
+		Assertions.assertNull(throttle.tryAcquire("key", LocalThrottleTest.WAIT_PERIOD));
 	}
 
 }
