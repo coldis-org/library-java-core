@@ -20,7 +20,7 @@ import org.coldis.library.helper.DateTimeHelper;
  * never both run; a run that did not happen can be released, giving the key
  * back.
  */
-public class LocalThrottle {
+public class LocalThrottle implements Throttle {
 
 	/** Default number of runs before clearing the expired entries. */
 	public static final Long DEFAULT_TIMES_TO_RUN_BEFORE_CLEARING_EXPIRED = 10000L;
@@ -170,6 +170,22 @@ public class LocalThrottle {
 			this.clearExpiredIfDue();
 		}
 		return reservation;
+	}
+
+	/**
+	 * {@link Throttle} view of {@link #tryAcquire(String, Duration, TemporalUnit)}
+	 * (no maximum wait unit), whose reservation releases through
+	 * {@link #release(LocalThrottleReservation)}.
+	 *
+	 * @see org.coldis.library.cache.Throttle#tryAcquire(java.lang.String,
+	 *      java.time.Duration)
+	 */
+	@Override
+	public Throttle.Reservation tryAcquire(
+			final String key,
+			final Duration interval) {
+		final LocalThrottleReservation reservation = this.tryAcquire(key, interval, null);
+		return (reservation == null ? null : () -> this.release(reservation));
 	}
 
 	/**
