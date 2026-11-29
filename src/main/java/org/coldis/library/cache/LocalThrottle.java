@@ -173,22 +173,6 @@ public class LocalThrottle implements Throttle {
 	}
 
 	/**
-	 * {@link Throttle} view of {@link #tryAcquire(String, Duration, TemporalUnit)}
-	 * (no maximum wait unit), whose reservation releases through
-	 * {@link #release(LocalThrottleReservation)}.
-	 *
-	 * @see org.coldis.library.cache.Throttle#tryAcquire(java.lang.String,
-	 *      java.time.Duration)
-	 */
-	@Override
-	public Throttle.Reservation tryAcquire(
-			final String key,
-			final Duration interval) {
-		final LocalThrottleReservation reservation = this.tryAcquire(key, interval, null);
-		return (reservation == null ? null : () -> this.release(reservation));
-	}
-
-	/**
 	 * Releases a run that did not happen, giving the key back to the state it had
 	 * before. A reservation releases only its own run, once: it does nothing when
 	 * a later run of the key was acquired since (even at the same instant), when
@@ -226,6 +210,22 @@ public class LocalThrottle implements Throttle {
 			}
 		}
 		return released;
+	}
+
+	/**
+	 * {@link Throttle} view of {@link #tryAcquire(String, Duration, TemporalUnit)}
+	 * (no maximum wait unit; the interval is the wait period), whose reservation
+	 * releases through {@link #release(LocalThrottleReservation)}.
+	 *
+	 * @see org.coldis.library.cache.Throttle#tryAcquire(java.lang.String,
+	 *      java.time.Duration)
+	 */
+	@Override
+	public Throttle.Reservation tryAcquire(
+			final String key,
+			final Duration interval) {
+		final LocalThrottleReservation reservation = this.tryAcquire(key, interval, null);
+		return (reservation == null ? null : () -> this.release(reservation));
 	}
 
 	/**

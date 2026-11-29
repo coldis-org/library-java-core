@@ -391,18 +391,18 @@ public class LocalThrottleTest {
 	@Test
 	@DisplayName("The Throttle view acquires once per interval and releases its own run")
 	public void testThrottleView() {
-		final Throttle throttle = new LocalThrottle();
-		final Throttle.Reservation reservation = throttle.tryAcquire("key", Duration.ofMinutes(1));
+		final Throttle throttle = this.createThrottle(new AtomicReference<>(LocalDateTime.of(2026, 1, 1, 10, 0)));
+		final Throttle.Reservation reservation = throttle.tryAcquire("key", LocalThrottleTest.WAIT_PERIOD);
 		Assertions.assertNotNull(reservation);
-		Assertions.assertNull(throttle.tryAcquire("key", Duration.ofMinutes(1)));
-		Assertions.assertNotNull(throttle.tryAcquire("other", Duration.ofMinutes(1)));
+		Assertions.assertNull(throttle.tryAcquire("key", LocalThrottleTest.WAIT_PERIOD));
+		Assertions.assertNotNull(throttle.tryAcquire("other", LocalThrottleTest.WAIT_PERIOD));
 
 		reservation.release();
-		final Throttle.Reservation again = throttle.tryAcquire("key", Duration.ofMinutes(1));
+		final Throttle.Reservation again = throttle.tryAcquire("key", LocalThrottleTest.WAIT_PERIOD);
 		Assertions.assertNotNull(again);
 		// The first reservation was already released: releasing it again keeps the new run.
 		reservation.release();
-		Assertions.assertNull(throttle.tryAcquire("key", Duration.ofMinutes(1)));
+		Assertions.assertNull(throttle.tryAcquire("key", LocalThrottleTest.WAIT_PERIOD));
 	}
 
 }
