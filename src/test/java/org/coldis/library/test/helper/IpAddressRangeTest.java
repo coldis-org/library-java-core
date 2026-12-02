@@ -1,5 +1,6 @@
 package org.coldis.library.test.helper;
 
+import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.util.List;
 
@@ -84,7 +85,7 @@ public class IpAddressRangeTest {
 	 */
 	@Test
 	@DisplayName("family mismatch and IPv4-mapped addresses")
-	public void testFamilyMismatchAndIpv4MappedAddresses() {
+	public void testFamilyMismatchAndIpv4MappedAddresses() throws Exception {
 		Assertions.assertFalse(IpAddressRangeTest.isInRange("0.0.0.0/0", "::1"));
 		Assertions.assertFalse(IpAddressRangeTest.isInRange("::/0", "192.0.2.1"));
 		Assertions.assertFalse(IpAddressRangeTest.isInRange("::/0", "::ffff:192.0.2.1"));
@@ -93,6 +94,13 @@ public class IpAddressRangeTest {
 		Assertions.assertFalse(IpAddressRangeTest.isInRange("::ffff:192.0.2.0/120", "192.0.3.9"));
 		Assertions.assertTrue(IpAddressRangeTest.isInRange("::ffff:0.0.0.0/96", "203.0.113.1"));
 		Assertions.assertTrue(IpAddressRangeTest.isInRange("::ffff:192.0.2.1", "192.0.2.1"));
+		// An IPv4-mapped address built as IPv6 (not converted by the runtime) is
+		// checked as IPv4.
+		final byte[] mappedAddressBytes = new byte[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, (byte) 0xFF, (byte) 0xFF, (byte) 192, 0, 2, 9 };
+		final Inet6Address mappedAddress = Inet6Address.getByAddress(null, mappedAddressBytes, -1);
+		Assertions.assertTrue(IpAddressRange.parse("192.0.2.0/24").contains(mappedAddress));
+		Assertions.assertFalse(IpAddressRange.parse("192.0.3.0/24").contains(mappedAddress));
+		Assertions.assertFalse(IpAddressRange.parse("::/0").contains(mappedAddress));
 		// An IPv4-compatible address (deprecated) is IPv6, not IPv4.
 		Assertions.assertFalse(IpAddressRangeTest.isInRange("192.0.2.0/24", "::192.0.2.1"));
 	}

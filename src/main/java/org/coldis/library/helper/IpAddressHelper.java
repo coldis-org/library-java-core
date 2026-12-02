@@ -83,7 +83,11 @@ public class IpAddressHelper {
 	 * ({@link #parseIpAddressLiteral(String)}) that is not site-local (private),
 	 * loopback, link-local, the any-local (wildcard) address or an IPv6 unique
 	 * local address ({@code fc00::/7}). An IPv4-mapped IPv6 address is checked as
-	 * IPv4.
+	 * IPv4. Other special-purpose ranges, such as the shared address space of
+	 * carrier-grade NAT ({@code 100.64.0.0/10}), documentation ranges and
+	 * multicast, count as public, and so do IPv6 forms that embed an IPv4 address
+	 * (IPv4-compatible, NAT64, 6to4). It tells a client's own address from an
+	 * internal one; it is not a guard against server-side request forgery.
 	 *
 	 * @param  text Text.
 	 * @return      If the text is a public IP address.
