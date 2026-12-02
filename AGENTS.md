@@ -13,7 +13,7 @@ All under `src/main/java/org/coldis/library/`.
 
 | Package | Holds |
 |---------|-------|
-| `helper` | `DateTimeHelper`, `ObjectHelper`, `ReflectionHelper`, `StringHelper`, `BufferedReducer`, … |
+| `helper` | `DateTimeHelper`, `ObjectHelper`, `ReflectionHelper`, `StringHelper`, `BufferedReducer`, `IpAddressHelper` (IP address literals parsed without name lookups, public addresses), `IpAddressRange` (CIDR ranges), … |
 | `exception` | `BusinessException`, `IntegrationException` and the message model they carry |
 | `model` | Shared contracts (`Typable`, `Identifiable`, `Expirable`, `Timestampable`, `RetryBackoff`) and `view` (`ModelView` for `@JsonView`), `statistics`, `verification`, `science` |
 | `cache` | Local periodic-job and statistics-summary caches |
