@@ -59,18 +59,42 @@ public class CpuThrottlingReaderTest {
 		this.writeStatistics("partial", "other", 1_000L, 0L);
 		Assertions.assertNull(new CpuThrottlingReader(this.cgroupRoot.resolve("partial")).read());
 		Assertions.assertNull(new CpuThrottlingReader(this.cgroupRoot.resolve("missing")).read());
+		Files.writeString(this.cgroupRoot.resolve("partial/cpu.stat"), "nr_periods 1000\nthrottled_usec 10\n");
+		Assertions.assertNull(new CpuThrottlingReader(this.cgroupRoot.resolve("partial")).read());
+	}
+
+	/**
+	 * Tests the order of the cgroup folders: the first with complete counters
+	 * wins, and an incomplete file falls through to the next folder.
+	 *
+	 * @throws Exception If the test fails.
+	 */
+	@Test
+	@DisplayName("The first folder with complete counters wins: root, then v1 cpu, then cpu,cpuacct")
+	public void testFolderOrder() throws Exception {
+		this.writeStatistics("all", "nr_periods", 100L, 1L);
+		this.writeStatistics("all/cpu", "nr_periods", 200L, 2L);
+		this.writeStatistics("all/cpu,cpuacct", "nr_periods", 300L, 3L);
+		Assertions.assertEquals(new CpuThrottlingReader.Counters(100L, 1L), new CpuThrottlingReader(this.cgroupRoot.resolve("all")).read());
+
+		this.writeStatistics("all", "other", 100L, 1L);
+		Assertions.assertEquals(new CpuThrottlingReader.Counters(200L, 2L), new CpuThrottlingReader(this.cgroupRoot.resolve("all")).read());
+
+		this.writeStatistics("all/cpu", "other", 200L, 2L);
+		Assertions.assertEquals(new CpuThrottlingReader.Counters(300L, 3L), new CpuThrottlingReader(this.cgroupRoot.resolve("all")).read());
 	}
 
 	/**
 	 * Tests the throttled share of a window.
 	 */
 	@Test
-	@DisplayName("Throttled share: ratio of the increases, capped at 1, none without elapsed periods or with counters that went back")
+	@DisplayName("Throttled share: ratio of the increases, capped at 1, none without earlier counters, elapsed periods or with counters that went back")
 	public void testThrottledRatio() {
 		final CpuThrottlingReader.Counters first = new CpuThrottlingReader.Counters(1_000L, 0L);
 		Assertions.assertEquals(0.25D, new CpuThrottlingReader.Counters(1_100L, 25L).getThrottledRatioSince(first), 0.0001D);
 		Assertions.assertEquals(1D, new CpuThrottlingReader.Counters(1_010L, 50L).getThrottledRatioSince(first), 0.0001D);
 		Assertions.assertNull(first.getThrottledRatioSince(first));
+		Assertions.assertNull(first.getThrottledRatioSince(null));
 		Assertions.assertNull(new CpuThrottlingReader.Counters(10L, 0L).getThrottledRatioSince(first));
 		Assertions.assertNull(new CpuThrottlingReader.Counters(1_100L, 0L).getThrottledRatioSince(new CpuThrottlingReader.Counters(1_000L, 5L)));
 	}

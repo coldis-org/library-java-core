@@ -45,14 +45,16 @@ public class CpuThrottlingReader {
 		/**
 		 * Gets the share of throttled periods since earlier counters.
 		 *
-		 * @param  previous Earlier counters.
-		 * @return          The share (0 to 1), or null when no period elapsed (no
-		 *                  quota, an idle cgroup, or counters that went back).
+		 * @param  previous Earlier counters (null when there were none, such as after
+		 *                      a failed read).
+		 * @return          The share (0 to 1), or null when there are no earlier
+		 *                  counters or no period elapsed (no quota, an idle cgroup,
+		 *                  or counters that went back).
 		 */
 		public Double getThrottledRatioSince(
 				final Counters previous) {
-			final long elapsedPeriods = this.periods - previous.periods();
-			final long elapsedThrottledPeriods = this.throttledPeriods - previous.throttledPeriods();
+			final long elapsedPeriods = (previous == null ? 0L : this.periods - previous.periods());
+			final long elapsedThrottledPeriods = (previous == null ? 0L : this.throttledPeriods - previous.throttledPeriods());
 			return ((elapsedPeriods > 0) && (elapsedThrottledPeriods >= 0) ? Math.min(1D, elapsedThrottledPeriods / (double) elapsedPeriods) : null);
 		}
 
