@@ -108,12 +108,26 @@ public final class CpuLimits {
 	}
 
 	/**
+	 * Gets the cgroup directories CPU files are read from, in order: the root
+	 * (cgroup v2, or v1 with merged controllers), then the v1 {@code cpu} and
+	 * {@code cpu,cpuacct} controllers. Shared with {@link CpuThrottlingReader}, so
+	 * the quota and the throttling are read from the same cgroup.
+	 *
+	 * @param  cgroupRoot Cgroup root.
+	 * @return            The directories.
+	 */
+	static List<Path> getCgroupDirectories(
+			final Path cgroupRoot) {
+		return List.of(cgroupRoot, cgroupRoot.resolve("cpu"), cgroupRoot.resolve("cpu,cpuacct"));
+	}
+
+	/**
 	 * Reads a cgroup file, trimmed.
 	 *
 	 * @param  file File.
 	 * @return      The content, or null when it cannot be read.
 	 */
-	private static String readTrimmedCgroupFile(
+	static String readTrimmedCgroupFile(
 			final Path file) {
 		String content = null;
 		try {
@@ -152,8 +166,7 @@ public final class CpuLimits {
 		final double processors = Math.max(1, this.runtimeProcessors.getAsInt());
 		final String cpuMax = CpuLimits.readTrimmedCgroupFile(this.cgroupRoot.resolve("cpu.max"));
 		Double quotaCpus = (cpuMax == null ? null : CpuLimits.parseQuotaAsCpus(StringUtils.substringBefore(cpuMax, " "), StringUtils.substringAfter(cpuMax, " ")));
-		for (final String controller : List.of("", "cpu", "cpu,cpuacct")) {
-			final Path directory = (controller.isEmpty() ? this.cgroupRoot : this.cgroupRoot.resolve(controller));
+		for (final Path directory : CpuLimits.getCgroupDirectories(this.cgroupRoot)) {
 			quotaCpus = (quotaCpus == null
 					? CpuLimits.parseQuotaAsCpus(CpuLimits.readTrimmedCgroupFile(directory.resolve("cpu.cfs_quota_us")), CpuLimits.readTrimmedCgroupFile(directory.resolve("cpu.cfs_period_us")))
 					: quotaCpus);
