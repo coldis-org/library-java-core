@@ -61,6 +61,10 @@ public class CpuThrottlingReaderTest {
 		Assertions.assertNull(new CpuThrottlingReader(this.cgroupRoot.resolve("missing")).read());
 		Files.writeString(this.cgroupRoot.resolve("partial/cpu.stat"), "nr_periods 1000\nthrottled_usec 10\n");
 		Assertions.assertNull(new CpuThrottlingReader(this.cgroupRoot.resolve("partial")).read());
+		Files.writeString(this.cgroupRoot.resolve("partial/cpu.stat"), "nr_periods abc\nnr_throttled 0\n");
+		Assertions.assertNull(new CpuThrottlingReader(this.cgroupRoot.resolve("partial")).read());
+		this.writeStatistics("partial/cpu", "nr_periods", 400L, 4L);
+		Assertions.assertEquals(new CpuThrottlingReader.Counters(400L, 4L), new CpuThrottlingReader(this.cgroupRoot.resolve("partial")).read());
 	}
 
 	/**
