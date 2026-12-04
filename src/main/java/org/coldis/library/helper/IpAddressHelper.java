@@ -87,7 +87,10 @@ public class IpAddressHelper {
 	 * carrier-grade NAT ({@code 100.64.0.0/10}), documentation ranges and
 	 * multicast, count as public, and so do IPv6 forms that embed an IPv4 address
 	 * (IPv4-compatible, NAT64, 6to4). It tells a client's own address from an
-	 * internal one; it is not a guard against server-side request forgery.
+	 * internal one; it is not a guard against server-side request forgery. It
+	 * differs from {@link IpAddressRange#isNonPublic()} (the blocks a trusted
+	 * proxy range may lie in), which leaves out the any-local address and the
+	 * deprecated IPv6 site-local block: change both when a block is added.
 	 *
 	 * @param  text Text.
 	 * @return      If the text is a public IP address.
