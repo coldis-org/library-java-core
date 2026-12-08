@@ -66,9 +66,9 @@ public class BusinessException extends Exception implements RetriableIn {
 
 	/**
 	 * Sets the status codes that get no default retry in, replacing the whole set
-	 * at once, for the whole process. Services on the coldis service library set it
-	 * once at startup from {@code org.coldis.library.service.exception.no-retry-status-codes};
-	 * application code should not call it.
+	 * at once, for the whole process. Meant to be set once at startup by the hosting
+	 * framework; application code should not call it (tests that do put the default
+	 * back with {@code null}).
 	 *
 	 * @param noRetryStatusCodes New status codes that get no default retry in
 	 *                               ({@code null} for the default ones, empty for
