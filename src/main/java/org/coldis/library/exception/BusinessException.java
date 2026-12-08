@@ -31,6 +31,18 @@ public class BusinessException extends Exception implements RetriableIn {
 	public static final Duration DEFAULT_RETRY_IN = Duration.ofSeconds(30L);
 
 	/**
+	 * Default status codes that get no default retry in (the failure is not worth
+	 * retrying): bad request and not found.
+	 */
+	public static final Set<Integer> DEFAULT_NO_RETRY_STATUS_CODES = Set.of(BusinessException.DEFAULT_STATUS_CODE, 404);
+
+	/**
+	 * Status codes that get no default retry in. Replaced whole (an immutable set),
+	 * so readers always see one consistent set.
+	 */
+	private static volatile Set<Integer> noRetryStatusCodes = BusinessException.DEFAULT_NO_RETRY_STATUS_CODES;
+
+	/**
 	 * Messages.
 	 */
 	private Collection<SimpleMessage> messages;
@@ -44,10 +56,49 @@ public class BusinessException extends Exception implements RetriableIn {
 	private Duration retryIn;
 
 	/**
-	 * Messages, status and cause constructor.
+	 * Gets the status codes that get no default retry in.
+	 *
+	 * @return The status codes that get no default retry in (immutable).
+	 */
+	public static Set<Integer> getNoRetryStatusCodes() {
+		return BusinessException.noRetryStatusCodes;
+	}
+
+	/**
+	 * Sets the status codes that get no default retry in, replacing the whole set
+	 * at once.
+	 *
+	 * @param noRetryStatusCodes New status codes that get no default retry in
+	 *                               ({@code null} for the default ones, empty for
+	 *                               none).
+	 */
+	public static void setNoRetryStatusCodes(
+			final Collection<Integer> noRetryStatusCodes) {
+		BusinessException.noRetryStatusCodes = (noRetryStatusCodes == null ? BusinessException.DEFAULT_NO_RETRY_STATUS_CODES
+				: Set.copyOf(noRetryStatusCodes));
+	}
+
+	/**
+	 * Gets the default retry in for a status code: none for the status codes that
+	 * are not worth retrying ({@link #getNoRetryStatusCodes()}), else
+	 * {@link #DEFAULT_RETRY_IN}. A missing status code is the default one.
+	 *
+	 * @param  statusCode Status code.
+	 * @return            The default retry in for the status code ({@code null} for
+	 *                    none).
+	 */
+	public static Duration getDefaultRetryIn(
+			final Integer statusCode) {
+		final Integer actualStatusCode = (statusCode == null ? BusinessException.DEFAULT_STATUS_CODE : statusCode);
+		return (BusinessException.noRetryStatusCodes.contains(actualStatusCode) ? null : BusinessException.DEFAULT_RETRY_IN);
+	}
+
+	/**
+	 * Messages, status, retry in and cause constructor.
 	 *
 	 * @param messages   Exception messages.
 	 * @param statusCode Exception status code.
+	 * @param retryIn    Retry in ({@code null} for not worth retrying).
 	 * @param cause      Exception cause.
 	 */
 	public BusinessException(final Collection<SimpleMessage> messages, final Integer statusCode, final Duration retryIn, final Throwable cause) {
@@ -65,7 +116,7 @@ public class BusinessException extends Exception implements RetriableIn {
 	 * @param cause      Exception cause.
 	 */
 	public BusinessException(final Collection<SimpleMessage> messages, final Integer statusCode, final Throwable cause) {
-		this(messages, statusCode, (Set.of(BusinessException.DEFAULT_STATUS_CODE).contains(statusCode) ? null : BusinessException.DEFAULT_RETRY_IN), cause);
+		this(messages, statusCode, BusinessException.getDefaultRetryIn(statusCode), cause);
 	}
 
 	/**
