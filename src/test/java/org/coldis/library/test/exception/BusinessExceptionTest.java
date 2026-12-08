@@ -10,11 +10,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Isolated;
 
 /**
  * {@link BusinessException} default retry in: none for the status codes that are
  * not worth retrying, 30 seconds otherwise.
  */
+@Isolated
 @DisplayName("Business exception default retry in")
 public class BusinessExceptionTest {
 

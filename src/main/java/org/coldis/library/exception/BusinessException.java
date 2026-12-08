@@ -66,11 +66,13 @@ public class BusinessException extends Exception implements RetriableIn {
 
 	/**
 	 * Sets the status codes that get no default retry in, replacing the whole set
-	 * at once.
+	 * at once, for the whole process. Services on the coldis service library set it
+	 * once at startup from {@code org.coldis.library.service.exception.no-retry-status-codes};
+	 * application code should not call it.
 	 *
 	 * @param noRetryStatusCodes New status codes that get no default retry in
 	 *                               ({@code null} for the default ones, empty for
-	 *                               none).
+	 *                               none; elements must not be null).
 	 */
 	public static void setNoRetryStatusCodes(
 			final Collection<Integer> noRetryStatusCodes) {
@@ -90,7 +92,7 @@ public class BusinessException extends Exception implements RetriableIn {
 	public static Duration getDefaultRetryIn(
 			final Integer statusCode) {
 		final Integer actualStatusCode = (statusCode == null ? BusinessException.DEFAULT_STATUS_CODE : statusCode);
-		return (BusinessException.noRetryStatusCodes.contains(actualStatusCode) ? null : BusinessException.DEFAULT_RETRY_IN);
+		return (BusinessException.getNoRetryStatusCodes().contains(actualStatusCode) ? null : BusinessException.DEFAULT_RETRY_IN);
 	}
 
 	/**
